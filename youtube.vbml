@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.134
+version: 1.0.135
 
 title: Youtube
 
@@ -159,7 +159,7 @@ QUERY_TRACK: |
                      '"clientVersion": "2.20261019.01.00", "hl": "en"}}, "videoId": "' string '",' \
                      '"contentCheckOk": true, "racyCheckOk": true}')
     # NOTE: We space the track queries to avoid the 429 'Too Many Requests'.
-    SET delay 1000
+    SET delay 200
     RETURN true
 
 QUERY_PLAYLIST: |
