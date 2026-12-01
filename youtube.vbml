@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.135
+version: 1.0.136
 
 title: Youtube
 
@@ -24,6 +24,14 @@ items:
         title: Channels
     folder:
         title: Playlists
+
+account:
+    url: https://www.youtube.com/account
+    feeds: |
+        History
+        Subscriptions
+    playlists: |
+        Recommendations
 
 validate: ^youtube.com|^youtu.be
 
@@ -223,6 +231,122 @@ CREATE_QUERY: |
     AND (EQUAL label "tracks")
         SET url (APPEND "https://www.youtube.com/watch?v=" q)
         SET id 3
+    ELIF (EQUAL method "view")
+        # NOTE: The account playlists only answer the TV client with the account token.
+        IF (EQUAL label "history")
+            SET title "History"
+            SET string "FEhistory"
+        ELIF (EQUAL label "recommendations")
+            SET title "Recommendations"
+            SET string "FEwhat_to_watch"
+        ELSE
+            SET title "Subscriptions"
+            SET string "FEsubscriptions"
+        FI
+        SET url "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false"
+        SET header (APPEND '"Content-Type" "application/json" "Authorization" "Bearer ' \
+                           (HASH_GET account "access") '"')
+        SET body (APPEND '{"context": {"client": {"clientName": "TVHTML5", ' \
+                         '"clientVersion": "7.20250923.13.00", "hl": "en"}}, ' \
+                         '"browseId": "' string '"}')
+        SET queryData (LIST title 1)
+        SET id 6
+    ELSE # Account sign-in
+        # NOTE: The account uses the YouTube TV sign-in, the user enters a code on a link page.
+        SET client "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68.apps.googleusercontent.com"
+        SET secret "SboVhoG9s0rNafixCSGGKXAT"
+        SET header '"Content-Type" "application/json"'
+        IF (EQUAL method "login")
+            SET url "https://oauth2.googleapis.com/device/code"
+            SET body (APPEND '{"client_id": "' client '", ' \
+                             '"scope": "http://gdata.youtube.com ' \
+                             'https://www.googleapis.com/auth/youtube-paid-content"}')
+        ELIF (EQUAL method "poll")
+            SET url "https://oauth2.googleapis.com/token"
+            SET body (APPEND '{"client_id": "' client '", "client_secret": "' secret '", ' \
+                             '"device_code": "' (HASH_GET account "device") '", ' \
+                             '"grant_type": "urn:ietf:params:oauth:grant-type:device_code"}')
+            SET delay (HASH_GET account "interval")
+        ELIF (EQUAL method "refresh")
+            SET url "https://oauth2.googleapis.com/token"
+            SET body (APPEND '{"client_id": "' client '", "client_secret": "' secret '", ' \
+                             '"refresh_token": "' (HASH_GET account "token") '", ' \
+                             '"grant_type": "refresh_token"}')
+        ELIF (EQUAL method "name")
+            SET url "https://www.youtube.com/youtubei/v1/account/accounts_list?prettyPrint=false"
+            SET header (APPEND '"Content-Type" "application/json" "Authorization" "Bearer ' \
+                               (HASH_GET account "access") '"')
+            SET body (APPEND '{"context": {"client": {"clientName": "TVHTML5", ' \
+                             '"clientVersion": "7.20250923.13.00", "hl": "en"}}}')
+        ELIF (EQUAL method "logout")
+            # NOTE: The token goes in the body, so it stays out of the logs.
+            SET token (HASH_GET account "token")
+            IF (NOT_EQUAL token "")
+                SET url "https://oauth2.googleapis.com/revoke"
+                SET header '"Content-Type" "application/x-www-form-urlencoded"'
+                SET body (APPEND "token=" token)
+            FI
+        FI
+    FI
+
+EXTRACT_ACCOUNT: |
+    SET data (READ data "utf-8")
+    # NOTE: The account name is only shown, so a failed request keeps the session.
+    IF (CONTAIN url "accounts_list")
+        SET index (INDEX_OF data '"accountName"')
+        IF (NOT_EQUAL index -1)
+            HASH_SET account "name" (JSON_EXTRACT_UTF8 data "simpleText" index)
+        FI
+        RETURN
+    FI
+    SET code (JSON_EXTRACT data "user_code")
+    IF (NOT_EQUAL code "")
+        # NOTE: We poll the token while the user enters the code on the link page.
+        SET account ""
+        HASH_SET account "code" code
+        HASH_SET account "link" (JSON_EXTRACT data "verification_url")
+        HASH_SET account "device" (JSON_EXTRACT data "device_code")
+        HASH_SET account "interval" (MULTIPLY (JSON_EXTRACT data "interval") 1000)
+        SET next "poll"
+        RETURN
+    FI
+    SET access (JSON_EXTRACT data "access_token")
+    IF (NOT_EQUAL access "")
+        # NOTE: A refresh keeps the same refresh token.
+        SET token (JSON_EXTRACT data "refresh_token")
+        IF (EQUAL token "")
+            SET token (HASH_GET account "token")
+        FI
+        SET name (HASH_GET account "name")
+        SET account ""
+        HASH_SET account "access" access
+        HASH_SET account "token" token
+        SET expiry (ADD (DATE) (JSON_EXTRACT data "expires_in"))
+        # NOTE: We get the account name once.
+        IF (EQUAL name "")
+            SET next "name"
+        ELSE
+            HASH_SET account "name" name
+        FI
+        RETURN
+    FI
+    SET error (JSON_EXTRACT data "error")
+    IF (EQUAL error "authorization_pending")
+        SET error ""
+        SET next "poll"
+    ELIF (EQUAL error "slow_down")
+        SET error ""
+        HASH_SET account "interval" (ADD (HASH_GET account "interval") 5000)
+        SET next "poll"
+    ELSE
+        IF (EQUAL error "expired_token")
+            SET error "The code expired, try again"
+        ELIF (EQUAL error "access_denied")
+            SET error "Access denied"
+        ELSE
+            SET error "Connection failed"
+        FI
+        SET account ""
     FI
 
 EXTRACT_SOURCE: |
@@ -630,6 +754,55 @@ EXTRACT_PLAYLIST: |
             HASH_SET track "cover" (APPEND "https://i.ytimg.com/vi/" id "/maxresdefault.jpg")
             LIST_APPEND tracks track
         END
+    ELIF (EQUAL id 6) # Account
+        SET title (LIST_GET queryData 0)
+        # NOTE: The subscriptions start with a 'Most relevant' shelf, we keep the latest videos
+        #       that follow. Its tiles come before its title.
+        SET index (INDEX_OF data '"Most relevant"')
+        IF (NOT_EQUAL index -1)
+            SET data (MID data (INDEX_OF data '"shelfRenderer"' index))
+        FI
+        # NOTE: The shelves can share videos, on a page and across pages.
+        SET clearDuplicate true
+        SET list (SPLIT data '"tileRenderer":')
+        FOREACH list value
+            # NOTE: We skip the channels and the shorts.
+            IF (EQUAL (CONTAIN value '"TILE_CONTENT_TYPE_VIDEO"') false)
+                CONTINUE
+            FI
+            SET id (JSON_EXTRACT value "contentId")
+            IF (LIST_CONTAIN ids id)
+                CONTINUE
+            FI
+            LIST_APPEND ids id
+            SET source (APPEND "https://www.youtube.com/watch?v=" id)
+            # NOTE: A video watched in part resumes where it stopped.
+            SET time (JSON_EXTRACT value "startTimeSeconds")
+            IF (NOT_EQUAL time "")
+                SET source (APPEND source "#t=" time)
+            FI
+            SET index (INDEX_OF value '"tileMetadataRenderer"')
+            HASH_SET track "state" "default"
+            HASH_SET track "source" source
+            HASH_SET track "title" (JSON_EXTRACT_UTF8 value "simpleText" index)
+            HASH_SET track "cover" (APPEND "https://i.ytimg.com/vi/" id "/maxresdefault.jpg")
+            LIST_APPEND tracks track
+        END
+        # NOTE: The last continuation is the one of the page, we load 5 pages.
+        SET page (LIST_GET queryData 1)
+        SET index (LAST_INDEX_OF data '"nextContinuationData"')
+        IF (GREATER_EQUAL page 5)
+        OR (EQUAL index -1)
+            RETURN
+        FI
+        SET token (SLICE_IN data '"continuation":"' '"' index)
+        HASH_SET next "url" url
+        HASH_SET next "id" 6
+        HASH_SET next "header" header
+        HASH_SET next "body" (APPEND '{"context": {"client": {"clientName": "TVHTML5", ' \
+                                     '"clientVersion": "7.20250923.13.00", "hl": "en"}}, ' \
+                                     '"continuation": "' token '"}')
+        HASH_SET next "queryData" (LIST title (ADD page 1))
     ELSE # Playlist
         IF (EQUAL queryData "")
             SET index (INDEX_OF data "<meta name=\"title")
