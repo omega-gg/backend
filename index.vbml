@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/index.vbml
 
 api: 1.0.0
 
-version: 1.0.314
+version: 1.0.315
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -37,6 +37,10 @@ backend_track: |
     peertube
     iptv
 
+backend_account: |
+    monkeyplus
+    youtube
+
 backend_cover: |
     tmdb
     youtubemusic
@@ -49,7 +53,7 @@ backend_subtitle: |
 backends: |
     duckduckgo    DuckDuckGo      1.0.15  ^html.duckduckgo.com
     bittorrent    BitTorrent      1.0.24  .torrent$|^magnet:?
-    youtube       Youtube         1.0.135 ^youtube.com|^youtu.be
+    youtube       Youtube         1.0.136 ^youtube.com|^youtu.be
     youtubemusic  YoutubeMusic    1.0.0   ^music.youtube.com
     dailymotion   Dailymotion     1.0.6   ^dailymotion.com|^games.dailymotion.com
     vimeo         Vimeo           1.0.10  ^vimeo.com
@@ -63,7 +67,7 @@ backends: |
     soundcloud    SoundCloud      1.0.12  ^soundcloud.com
     tmdb          TMDB            1.0.36  ^themoviedb.org
     opensubtitles OpenSubtitles   1.0.11  ^dl.opensubtitles.org
-    monkeyplus    Monkey+         1.0.0   ^zfwflamgkwyaupbxfnno.supabase.co
+    monkeyplus    MonkeyPlus      1.0.1   ^zfwflamgkwyaupbxfnno.supabase.co
     peertube      PeerTube        1.0.28  /(watch|w/p|w|video-channels|c)/(?!.*/)
 
 covers: |
@@ -83,6 +87,7 @@ covers: |
     tiktok       cover/tiktok.png
     soundcloud   cover/soundcloud.png
     tmdb         cover/tmdb.png
+    monkeyplus   cover/monkeyplus.png
 
 hubs: |
     tmdb   https://vox.omega.gg/w/9d5fYXTcjLHReVUQabKRwB
