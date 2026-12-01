@@ -9,11 +9,20 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/monkeyplus.vbm
 
 api: 1.0.1
 
-version: 1.0.0
+version: 1.0.1
 
-title: Monkey+
+title: MonkeyPlus
 
 host: zfwflamgkwyaupbxfnno.supabase.co
+
+cover: /cover/monkeyplus.png
+
+account:
+    url: https://get.omega.gg/monkeyplus
+    feeds: |
+        All
+        MotionBox
+        MotionMonkey
 
 validate: ^zfwflamgkwyaupbxfnno.supabase.co
 
@@ -24,6 +33,10 @@ validate: ^zfwflamgkwyaupbxfnno.supabase.co
 CREATE_QUERY: |
     # NOTE: The history of the account: 'all', 'motionbox' or 'motionmonkey'.
     IF (EQUAL method "view")
+        # NOTE: The account playlists pass their label, MotionMonkey passes 'q'.
+        IF (NOT_EQUAL label "")
+            SET q label
+        FI
         SET url "https://zfwflamgkwyaupbxfnno.supabase.co/rest/v1/rpc/history_urls"
         IF (EQUAL q "motionbox")
             SET url (APPEND url "?p_app=motionbox")
