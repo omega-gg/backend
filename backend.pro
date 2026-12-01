@@ -18,4 +18,5 @@ OTHER_FILES += index.vbml \
                archive.vbml \
                tmdb.vbml \
                opensubtitles.vbml \
+               monkeyplus.vbml \
                dist/generateLite.sh \
