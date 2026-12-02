@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/twitch.vbml
 
 api: 1.0.3
 
-version: 1.0.33
+version: 1.0.34
 
 title: Twitch
 
@@ -17,7 +17,7 @@ host: twitch.tv
 
 cover: /cover/twitch.png
 
-hub: https://vox.omega.gg/w/1bygNVLjD7P5Ande3BKktN
+hub: https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/twitch/twitch.vbml
 
 items:
     playlist:
@@ -468,7 +468,7 @@ EXTRACT_PLAYLIST: |
         RETURN
     ELSE # Playlists
         HASH_SET hub "state" "default"
-        HASH_SET hub "source" "https://vox.omega.gg/w/1bygNVLjD7P5Ande3BKktN"
+        HASH_SET hub "source" "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/twitch/twitch.vbml"
         IF (NOT_EQUAL id 6) # Related
             LIST_APPEND tracks hub
         FI
@@ -494,5 +494,5 @@ EXTRACT_PLAYLIST: |
         RETURN
     FI
     HASH_SET hub "state" "default"
-    HASH_SET hub "source" "https://vox.omega.gg/w/1bygNVLjD7P5Ande3BKktN"
+    HASH_SET hub "source" "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/twitch/twitch.vbml"
     LIST_APPEND tracks hub

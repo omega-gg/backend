@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/index.vbml
 
 api: 1.0.0
 
-version: 1.0.318
+version: 1.0.319
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -60,12 +60,12 @@ backends: |
     twitter       Twitter         1.0.3   ^twitter.com|^x.com
     facebook      Facebook        1.0.12  ^facebook.com
     odysee        Odysee          1.0.10  ^odysee.com
-    twitch        Twitch          1.0.33  ^twitch.tv
+    twitch        Twitch          1.0.34  ^twitch.tv
     archive       InternetArchive 1.0.3   ^archive.org
     iptv          IPTV            1.0.11  ^iptv:
     tiktok        TikTok          1.0.12  ^tiktok.com
     soundcloud    SoundCloud      1.0.12  ^soundcloud.com
-    tmdb          TMDB            1.0.36  ^themoviedb.org
+    tmdb          TMDB            1.0.37  ^themoviedb.org
     opensubtitles OpenSubtitles   1.0.11  ^dl.opensubtitles.org
     monkeyplus    MonkeyPlus      1.0.3   ^zfwflamgkwyaupbxfnno.supabase.co
     peertube      PeerTube        1.0.28  /(watch|w/p|w|video-channels|c)/(?!.*/)
@@ -90,5 +90,5 @@ covers: |
     monkeyplus   cover/monkeyplus.png
 
 hubs: |
-    tmdb   https://vox.omega.gg/w/9d5fYXTcjLHReVUQabKRwB
-    twitch https://vox.omega.gg/w/1bygNVLjD7P5Ande3BKktN
+    tmdb   https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/tmdb.vbml
+    twitch https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/twitch/twitch.vbml

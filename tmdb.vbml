@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/tmdb.vbml
 
 api: 1.0.1
 
-version: 1.0.36
+version: 1.0.37
 
 search: coverVideo
 
@@ -19,7 +19,7 @@ host: themoviedb.org
 
 cover: /cover/tmdb.png
 
-hub: https://vox.omega.gg/w/9d5fYXTcjLHReVUQabKRwB
+hub: https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/tmdb.vbml
 
 items:
     playlist:
@@ -101,26 +101,26 @@ CREATE_QUERY: |
             IF (CONTAIN q "with_watch_providers=8") # Netflix
                 SET queryData \
                     (LIST (APPEND "Netflix: " label) type \
-                          "https://omega.gg/vox/repository/hub/tmdb/hub/netflix/netflix.png" \
-                          "https://vox.omega.gg/w/azQbNtC41sMW7RYge9qBrV")
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/netflix/netflix.png" \
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/netflix/netflix.vbml")
                 RETURN
             ELIF (CONTAIN q "with_watch_providers=337") # Disney+
                 SET queryData \
                     (LIST (APPEND "Disney+: " label) type \
-                          "https://omega.gg/vox/repository/hub/tmdb/hub/disney/disney.png" \
-                          "https://vox.omega.gg/w/u7LcNmoaU3AU82PBjFHG72")
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/disney/disney.png" \
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/disney/disney.vbml")
                 RETURN
             ELIF (CONTAIN q "with_watch_providers=350") # Apple TV+
                 SET queryData \
                     (LIST (APPEND "Apple TV+: " label) type \
-                          "https://omega.gg/vox/repository/hub/tmdb/hub/apple/apple.png" \
-                          "https://vox.omega.gg/w/pAtEEiZ13ezKCcgEHnnXY1")
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/apple/apple.png" \
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/apple/apple.vbml")
                 RETURN
             ELIF (CONTAIN q "with_watch_providers=1899") # HBO Max
                 SET queryData \
                     (LIST (APPEND "HBO Max: " label) type \
-                          "https://omega.gg/vox/repository/hub/tmdb/hub/max/max.png" \
-                          "https://vox.omega.gg/w/aHy9qfys6ZHzWHVANxX7fp")
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/max/max.png" \
+                          "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/hub/max/max.vbml")
                 RETURN
             FI
         ELSE
@@ -136,7 +136,7 @@ CREATE_QUERY: |
         SET queryData \
             (LIST (APPEND "The Movie Database: " label) type \
             "https://raw.githubusercontent.com/omega-gg/backend/master/cover/tmdb.png" \
-            "https://vox.omega.gg/w/9d5fYXTcjLHReVUQabKRwB")
+            "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/tmdb.vbml")
         RETURN
     FI
     #----------------------------------------------------------------------------------------------
@@ -556,7 +556,7 @@ EXTRACT_PLAYLIST: |
         IF (EQUAL (COUNT tracks) 0)
         OR (EQUAL id 1)
             HASH_SET hub "state" "default"
-            HASH_SET hub "source" "https://vox.omega.gg/w/9d5fYXTcjLHReVUQabKRwB"
+            HASH_SET hub "source" "https://raw.githubusercontent.com/omega-gg/vox/refs/heads/master/hub/tmdb/tmdb.vbml"
             LIST_APPEND tracks hub
             RETURN
         FI
