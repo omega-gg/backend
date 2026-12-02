@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.136
+version: 1.0.137
 
 title: Youtube
 
@@ -234,13 +234,13 @@ CREATE_QUERY: |
     ELIF (EQUAL method "view")
         # NOTE: The account playlists only answer the TV client with the account token.
         IF (EQUAL label "history")
-            SET title "History"
+            SET title "Youtube - History"
             SET string "FEhistory"
         ELIF (EQUAL label "recommendations")
-            SET title "Recommendations"
+            SET title "Youtube - Recommendations"
             SET string "FEwhat_to_watch"
         ELSE
-            SET title "Subscriptions"
+            SET title "Youtube - Subscriptions"
             SET string "FEsubscriptions"
         FI
         SET url "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false"
@@ -756,6 +756,8 @@ EXTRACT_PLAYLIST: |
         END
     ELIF (EQUAL id 6) # Account
         SET title (LIST_GET queryData 0)
+        # NOTE: An account playlist has the cover of the backend.
+        SET cover "https://raw.githubusercontent.com/omega-gg/backend/master/cover/youtube.png"
         # NOTE: The subscriptions start with a 'Most relevant' shelf, we keep the latest videos
         #       that follow. Its tiles come before its title.
         SET index (INDEX_OF data '"Most relevant"')

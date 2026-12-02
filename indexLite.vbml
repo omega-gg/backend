@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/indexLite.vbml
 
 api: 1.0.0
 
-version: 1.0.315
+version: 1.0.316
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -51,7 +51,7 @@ backend_subtitle: |
 
 backends: |
     duckduckgo    DuckDuckGo      1.0.15  ^html.duckduckgo.com
-    youtube       Youtube         1.0.136 ^youtube.com|^youtu.be
+    youtube       Youtube         1.0.137 ^youtube.com|^youtu.be
     youtubemusic  YoutubeMusic    1.0.0   ^music.youtube.com
     dailymotion   Dailymotion     1.0.6   ^dailymotion.com|^games.dailymotion.com
     vimeo         Vimeo           1.0.10  ^vimeo.com
@@ -65,7 +65,7 @@ backends: |
     soundcloud    SoundCloud      1.0.12  ^soundcloud.com
     tmdb          TMDB            1.0.36  ^themoviedb.org
     opensubtitles OpenSubtitles   1.0.11  ^dl.opensubtitles.org
-    monkeyplus    MonkeyPlus      1.0.1   ^zfwflamgkwyaupbxfnno.supabase.co
+    monkeyplus    MonkeyPlus      1.0.2   ^zfwflamgkwyaupbxfnno.supabase.co
     peertube      PeerTube        1.0.28  /(watch|w/p|w|video-channels|c)/(?!.*/)
 
 covers: |

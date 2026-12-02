@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/monkeyplus.vbm
 
 api: 1.0.1
 
-version: 1.0.1
+version: 1.0.2
 
 title: MonkeyPlus
 
@@ -40,12 +40,12 @@ CREATE_QUERY: |
         SET url "https://zfwflamgkwyaupbxfnno.supabase.co/rest/v1/rpc/history_urls"
         IF (EQUAL q "motionbox")
             SET url (APPEND url "?p_app=motionbox")
-            SET queryData (LIST "MotionBox tracks")
+            SET queryData (LIST "MonkeyPlus - MotionBox Tracks")
         ELIF (EQUAL q "motionmonkey")
             SET url (APPEND url "?p_app=motionmonkey")
-            SET queryData (LIST "MotionMonkey tracks")
+            SET queryData (LIST "MonkeyPlus - MotionMonkey Tracks")
         ELSE
-            SET queryData (LIST "All tracks")
+            SET queryData (LIST "MonkeyPlus - All Tracks")
         FI
         # NOTE: The query is fetched with the headers of the account.
         SET type "account"
@@ -54,6 +54,8 @@ CREATE_QUERY: |
 EXTRACT_PLAYLIST: |
     SET data (READ data "utf-8")
     SET title (LIST_GET queryData 0)
+    # NOTE: An account playlist has the cover of the backend.
+    SET cover "https://raw.githubusercontent.com/omega-gg/backend/master/cover/monkeyplus.png"
     SET list (JSON_SPLIT data)
     FOREACH list data
         HASH_SET track "source" (JSON_EXTRACT data "url")
