@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.137
+version: 1.0.138
 
 title: Youtube
 
@@ -639,8 +639,10 @@ EXTRACT_TRACK: |
     FI
     # NOTE: The largest thumbnail comes last.
     SET cover (JSON_EXTRACT data "url" (LAST_INDEX_OF data '"url"'))
-    # NOTE: This parameter can give a smaller image.
-    SET cover (MID cover 0 (INDEX_OF cover "?sqp="))
+    # NOTE: This parameter can give a smaller image, but a localized thumbnail needs it.
+    IF (EQUAL (CONTAIN cover "/vi_lc/") false)
+        SET cover (MID cover 0 (INDEX_OF cover "?sqp="))
+    FI
     SET title (JSON_EXTRACT_UTF8 data "title")
     SET author (JSON_EXTRACT_UTF8 data "author")
     SET feed (JSON_EXTRACT data "channelId")
