@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/monkeyplus.vbm
 
 api: 1.0.1
 
-version: 1.0.2
+version: 1.0.3
 
 title: MonkeyPlus
 
@@ -48,6 +48,15 @@ CREATE_QUERY: |
             SET queryData (LIST "MonkeyPlus - All Tracks")
         FI
         # NOTE: The query is fetched with the headers of the account.
+        SET type "account"
+    ELIF (EQUAL method "remove")
+        # NOTE: 'q' holds the keys as a json list, 'all' removes them from every app.
+        SET url "https://zfwflamgkwyaupbxfnno.supabase.co/rest/v1/rpc/history_remove"
+        IF (EQUAL label "all")
+            SET body (APPEND '{"p_keys": ' q '}')
+        ELSE
+            SET body (APPEND '{"p_keys": ' q ', "p_app": "' label '"}')
+        FI
         SET type "account"
     FI
 
