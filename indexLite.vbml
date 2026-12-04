@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/indexLite.vbml
 
 api: 1.0.0
 
-version: 1.0.320
+version: 1.0.321
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -58,7 +58,7 @@ backends: |
     twitter       Twitter         1.0.3   ^twitter.com|^x.com
     facebook      Facebook        1.0.12  ^facebook.com
     odysee        Odysee          1.0.10  ^odysee.com
-    twitch        Twitch          1.0.34  ^twitch.tv
+    twitch        Twitch          1.0.35  ^twitch.tv
     archive       InternetArchive 1.0.3   ^archive.org
     iptv          IPTV            1.0.11  ^iptv:
     tiktok        TikTok          1.0.12  ^tiktok.com

@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/twitch.vbml
 
 api: 1.0.3
 
-version: 1.0.34
+version: 1.0.35
 
 title: Twitch
 
@@ -324,10 +324,8 @@ CREATE_QUERY: |
         SET queryData q
         SET header (APPEND '"Content-Type" "application/json"' \
                            '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
-        SET body (APPEND '[{ "operationName": "StreamTagsTrackingChannel", "variables": { ' \
-                         '"channel": "' q '" }, "extensions": { "persistedQuery": {       ' \
-                         '"version": 1, "sha256Hash":                                     ' \
-                         '"6aa3851aaaf88c320d514eb173563d430b28ed70fdaaf7eeef6ed4b812f48608" }}}]')
+        SET body (APPEND '{ "query": "{ user(login: \\"' q '\\") { stream { freeformTags { ' \
+                         'name } } } }" }')
     FI
 
 EXTRACT_SOURCE: |
@@ -456,15 +454,10 @@ EXTRACT_PLAYLIST: |
         HASH_SET next "id" 6
         HASH_SET next "header" (APPEND '"Content-Type" "application/json"' \
                                        '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
-        HASH_SET next "body" (APPEND '[{ "operationName": "BrowsePage_Popular", "variables": { ' \
-                                     '"imageWidth": 50, "limit": 30, "platformType": "all", '    \
-                                     '"options": { "sort": "RELEVANCE", "freeformTags": '        \
-                                     '[ "' tag '" ], "tags": [], "recommendationsContext": { '   \
-                                     '"platform": "web" }, "requestID": "JIRA-VXP-2397", '       \
-                                     '"broadcasterLanguages": [] }, "sortTypeIsRecency": false ' \
-                                     '}, "extensions": { "persistedQuery": { "version": 1, '     \
-                                     '"sha256Hash": "b32fa28ffd43e370b42de7d9e6e3b8a7ca310035fd' \
-                                     'bb83932150443d6b693e4d"}}}]')
+        HASH_SET next "body" (APPEND '{ "query": "{ streams(first: 30, options: { sort: '      \
+                                     'RELEVANCE, freeformTags: [\\"' tag '\\"] }) { edges { ' \
+                                     'node { broadcaster { login displayName '                 \
+                                     'profileImageURL(width: 50) } } } } }" }')
         RETURN
     ELSE # Playlists
         HASH_SET hub "state" "default"
