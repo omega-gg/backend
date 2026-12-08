@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.138
+version: 1.0.139
 
 title: Youtube
 
@@ -488,7 +488,8 @@ EXTRACT_SOURCE: |
         IF (LENGTH captions)
             SET list (SPLIT captions '"},')
             FOREACH list value
-                HASH_SET subtitle "source" (SLICE_IN value '"baseUrl":"' '"')
+                # NOTE: Without a 'fmt' VISIONOS gets the transcript format.
+                HASH_SET subtitle "source" (APPEND (SLICE_IN value '"baseUrl":"' '"') "&fmt=srv3")
                 HASH_SET subtitle "title"  (SLICE_IN value '"text":"'    '"')
                 LIST_APPEND subtitles subtitle
             END
