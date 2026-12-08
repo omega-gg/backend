@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/indexLite.vbml
 
 api: 1.0.0
 
-version: 1.0.322
+version: 1.0.323
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -51,7 +51,7 @@ backend_subtitle: |
 
 backends: |
     duckduckgo    DuckDuckGo      1.0.15  ^html.duckduckgo.com
-    youtube       Youtube         1.0.139 ^youtube.com|^youtu.be
+    youtube       Youtube         1.0.140 ^youtube.com|^youtu.be
     youtubemusic  YoutubeMusic    1.0.0   ^music.youtube.com
     dailymotion   Dailymotion     1.0.6   ^dailymotion.com|^games.dailymotion.com
     vimeo         Vimeo           1.0.10  ^vimeo.com

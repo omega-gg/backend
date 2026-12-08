@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.139
+version: 1.0.140
 
 title: Youtube
 
@@ -206,6 +206,9 @@ QUERY_PLAYLIST: |
         SET id 1
     FI
     RETURN true
+
+QUERY_ITEM: |
+    RETURN (CONTAIN url "/api/timedtext")
 
 CREATE_QUERY: |
     IF (EQUAL method "search")
@@ -488,7 +491,7 @@ EXTRACT_SOURCE: |
         IF (LENGTH captions)
             SET list (SPLIT captions '"},')
             FOREACH list value
-                # NOTE: Without a 'fmt' VISIONOS gets the transcript format.
+                # NOTE: Every client gets srv3, which EXTRACT_ITEM converts to SRT.
                 HASH_SET subtitle "source" (APPEND (SLICE_IN value '"baseUrl":"' '"') "&fmt=srv3")
                 HASH_SET subtitle "title"  (SLICE_IN value '"text":"'    '"')
                 LIST_APPEND subtitles subtitle
@@ -901,3 +904,20 @@ EXTRACT_FOLDER: |
             HASH_SET next "queryData" 1
         FI
     FI
+
+EXTRACT_ITEM: |
+    # NOTE: We convert the srv3 captions to SRT, the subtitle format of the player.
+    SET script (APPEND "(function(data) {" \
+                       "function time(ms) {" \
+                       "return new Date(ms).toISOString().slice(11, 23).replace('.', ','); }" \
+                       "var srt = ''; var count = 0; var list = data.split('<p t=');" \
+                       "for (var i = 1; i < list.length; i++) { var p = list[i];" \
+                       "var text = p.slice(p.indexOf('>') + 1, p.indexOf('</p>'));" \
+                       "text = text.replace(/<[^>]*>/g, '').trim();" \
+                       "if (text == '') continue;" \
+                       "var start = parseInt(p.slice(1));" \
+                       "var end = start + parseInt(p.split(' d=')[1].slice(1)); count++;" \
+                       "srt += count + '\/n' + time(start) + ' --> ' + time(end) + '\/n';" \
+                       "srt += text + '\/n\/n'; }" \
+                       "return srt; })")
+    SET itemData (JS_CALL script (READ data "utf-8"))
