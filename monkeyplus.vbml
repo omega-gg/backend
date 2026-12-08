@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/monkeyplus.vbm
 
 api: 1.0.1
 
-version: 1.0.3
+version: 1.0.4
 
 title: MonkeyPlus
 
@@ -37,7 +37,7 @@ CREATE_QUERY: |
         IF (NOT_EQUAL label "")
             SET q label
         FI
-        SET url "https://zfwflamgkwyaupbxfnno.supabase.co/rest/v1/rpc/history_urls"
+        SET url "https://zfwflamgkwyaupbxfnno.supabase.co/rest/v1/rpc/history_tracks"
         IF (EQUAL q "motionbox")
             SET url (APPEND url "?p_app=motionbox")
             SET queryData (LIST "MonkeyPlus - MotionBox Tracks")
@@ -68,5 +68,7 @@ EXTRACT_PLAYLIST: |
     SET list (JSON_SPLIT data)
     FOREACH list data
         HASH_SET track "source" (JSON_EXTRACT data "url")
+        HASH_SET track "title" (JSON_EXTRACT data "title")
+        HASH_SET track "cover" (JSON_EXTRACT data "cover")
         LIST_APPEND tracks track
     END
