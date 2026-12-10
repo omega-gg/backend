@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/opensubtitles.
 
 api: 1.0.1
 
-version: 1.0.12
+version: 1.0.13
 
 title: OpenSubtitles
 
@@ -136,22 +136,22 @@ EXTRACT_FOLDER: |
     SET list (SLICES data "<tr onclick" "</tr>")
     FOREACH list value
         # FIXME: Sometimes the 'br' syntax changes overnight.
-        SET title (SLICE_IN value "<br />" "<br />")
-        IF (EQUAL (LENGTH title) 0)
-            SET title (SLICE_IN value "<br/>" "<br/>")
-            IF (EQUAL (LENGTH title) 0)
+        SET name (SLICE_IN value "<br />" "<br />")
+        IF (EQUAL (LENGTH name) 0)
+            SET name (SLICE_IN value "<br/>" "<br/>")
+            IF (EQUAL (LENGTH name) 0)
                 CONTINUE
             FI
         FI
-        IF (START_WITH title "<span ")
-            SET title (HTML_ATTRIBUTE title "title")
+        IF (START_WITH name "<span ")
+            SET name (HTML_ATTRIBUTE name "title")
         FI
-        SET title (SIMPLIFY (HTML_TO_UTF8 title))
+        SET name (SIMPLIFY (HTML_TO_UTF8 name))
         HASH_SET item "type" "item"
         HASH_SET item "state" "default"
         HASH_SET item "source" (APPEND "https://www.opensubtitles.org" \
                                        (HTML_ATTRIBUTE value "href"))
-        HASH_SET item "title" title
+        HASH_SET item "title" name
         LIST_APPEND items item
     END
     IF (EQUAL id 0)

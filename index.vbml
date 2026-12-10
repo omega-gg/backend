@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/index.vbml
 
 api: 1.0.0
 
-version: 1.0.325
+version: 1.0.326
 
 #--------------------------------------------------------------------------------------------------
 # Backends
@@ -66,7 +66,7 @@ backends: |
     tiktok        TikTok          1.0.12  ^tiktok.com
     soundcloud    SoundCloud      1.0.12  ^soundcloud.com
     tmdb          TMDB            1.0.38  ^themoviedb.org
-    opensubtitles OpenSubtitles   1.0.12  ^opensubtitles.org
+    opensubtitles OpenSubtitles   1.0.13  ^opensubtitles.org
     monkeyplus    MonkeyPlus      1.0.4   ^zfwflamgkwyaupbxfnno.supabase.co
     peertube      PeerTube        1.0.28  /(watch|w/p|w|video-channels|c)/(?!.*/)
 
