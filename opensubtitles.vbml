@@ -9,33 +9,29 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/opensubtitles.
 
 api: 1.0.1
 
-version: 1.0.11
+version: 1.0.12
 
 title: OpenSubtitles
 
 host: opensubtitles.org
 
-validate: ^dl.opensubtitles.org
+validate: ^opensubtitles.org
 
 #--------------------------------------------------------------------------------------------------
 # Routines
 #--------------------------------------------------------------------------------------------------
 
 QUERY_ITEM: |
-    IF (EQUAL (START_WITH (URL_REMOVE_PREFIX url) "dl.opensubtitles.org") false)
+    IF (EQUAL (START_WITH (URL_REMOVE_PREFIX url) "opensubtitles.org") false)
     OR (EQUAL (CONTAIN url "/subtitles/") false)
         RETURN false
     FI
-    SET cookies true
+    SET type "web"
     #----------------------------------------------------------------------------------------------
     # FIXME OpenSubtitles: We have to delay our requests to avoid the captcha.
     #----------------------------------------------------------------------------------------------
     SET maxHost 1
     SET delay 1000
-    #----------------------------------------------------------------------------------------------
-    # FIXME OpenSubtitles: Sometimes we don't receive a reply, so we add a timeout.
-    #----------------------------------------------------------------------------------------------
-    SET timeout 10000
     #----------------------------------------------------------------------------------------------
     RETURN true
 
@@ -66,19 +62,15 @@ CREATE_QUERY: |
         SET language (LIST_GET listB index)
     FI
     SET q (SIMPLIFY q)
-    SET url (APPEND "https://dl.opensubtitles.org/en/search/sublanguageid-" language \
+    SET url (APPEND "https://www.opensubtitles.org/en/search/sublanguageid-" language \
                     "/subsumcd-1/subformat-srt/moviename-" (URL_ENCODE q))
     SET queryData (LIST language q)
-    SET cookies true
+    SET type "web"
     #----------------------------------------------------------------------------------------------
     # FIXME OpenSubtitles: We have to delay our requests to avoid the captcha.
     #----------------------------------------------------------------------------------------------
     SET maxHost 1
     SET delay 1000
-    #----------------------------------------------------------------------------------------------
-    # FIXME OpenSubtitles: Sometimes we don't receive a reply, so we add a timeout.
-    #----------------------------------------------------------------------------------------------
-    SET timeout 10000
     #----------------------------------------------------------------------------------------------
 
 EXTRACT_FOLDER: |
@@ -132,15 +124,11 @@ EXTRACT_FOLDER: |
         #------------------------------------------------------------------------------------------
         SET language (LIST_GET queryData 0)
         SET search (SIMPLIFY search)
-        HASH_SET next "url" (APPEND "https://dl.opensubtitles.org/en/search/sublanguageid-" \
+        HASH_SET next "url" (APPEND "https://www.opensubtitles.org/en/search/sublanguageid-" \
                              language "/subsumcd-1/subformat-srt/moviename-" (URL_ENCODE search))
+        HASH_SET next "type" "web"
         HASH_SET next "id" 1
         HASH_SET next "queryData" (LIST language search)
-        #------------------------------------------------------------------------------------------
-        # FIXME OpenSubtitles: Sometimes we don't receive a reply, so we add a timeout.
-        #------------------------------------------------------------------------------------------
-        HASH_SET next "timeout" 10000
-        #------------------------------------------------------------------------------------------
         RETURN
     FI
     SET data (READ data "utf-8")
@@ -161,7 +149,7 @@ EXTRACT_FOLDER: |
         SET title (SIMPLIFY (HTML_TO_UTF8 title))
         HASH_SET item "type" "item"
         HASH_SET item "state" "default"
-        HASH_SET item "source" (APPEND "https://dl.opensubtitles.org" \
+        HASH_SET item "source" (APPEND "https://www.opensubtitles.org" \
                                        (HTML_ATTRIBUTE value "href"))
         HASH_SET item "title" title
         LIST_APPEND items item
@@ -210,16 +198,12 @@ EXTRACT_FOLDER: |
             #--------------------------------------------------------------------------------------
             SET language (LIST_GET queryData 0)
             HASH_SET next "url" (APPEND \
-                                 "https://dl.opensubtitles.org/en/search/sublanguageid-" \
+                                 "https://www.opensubtitles.org/en/search/sublanguageid-" \
                                  language "/subsumcd-1/subformat-srt/moviename-" \
                                  (URL_ENCODE search))
+            HASH_SET next "type" "web"
             HASH_SET next "id" 1
             HASH_SET next "queryData" (LIST language search)
-            #--------------------------------------------------------------------------------------
-            # FIXME OpenSubtitles: Sometimes we don't receive a reply, so we add a timeout.
-            #--------------------------------------------------------------------------------------
-            HASH_SET next "timeout" 10000
-            #--------------------------------------------------------------------------------------
         FI
     ELIF (EQUAL id 3)
         SET clearDuplicate true
@@ -242,15 +226,11 @@ EXTRACT_FOLDER: |
         #------------------------------------------------------------------------------------------
         SET language (LIST_GET queryData 0)
         SET search (MID search 0 index)
-        HASH_SET next "url" (APPEND "https://dl.opensubtitles.org/en/search/sublanguageid-" \
+        HASH_SET next "url" (APPEND "https://www.opensubtitles.org/en/search/sublanguageid-" \
                              language "/subsumcd-1/subformat-srt/moviename-" (URL_ENCODE search))
+        HASH_SET next "type" "web"
         HASH_SET next "id" (ADD id 1)
         HASH_SET next "queryData" (LIST language search)
-        #------------------------------------------------------------------------------------------
-        # FIXME OpenSubtitles: Sometimes we don't receive a reply, so we add a timeout.
-        #------------------------------------------------------------------------------------------
-        HASH_SET next "timeout" 10000
-        #------------------------------------------------------------------------------------------
     FI
 
 EXTRACT_ITEM: |
