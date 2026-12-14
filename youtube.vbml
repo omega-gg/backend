@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.140
+version: 1.0.141
 
 title: Youtube
 
@@ -110,14 +110,15 @@ QUERY_SOURCE: |
     FI
     IF (COUNT global)
         SET url "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
+        # NOTE: Safe mode wants H.264 and AAC, which is all IOS_PRODUCER has.
         IF (EQUAL mode "safe")
             SET header (APPEND '"Content-Type" "application/json"' \
-                               '"User-Agent" "com.google.android.youtube/20.10.38 (Linux; U; Android 11)"' \
+                               '"User-Agent" "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"' \
                                '"X-Goog-Visitor-Id" "' (LIST_GET global 0) '"')
-            SET body (APPEND '{"context": {"client": {"clientName": "ANDROID",' \
-                             '"clientVersion": "20.10.38", "androidSdkVersion": 30,' \
-                             '"userAgent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",' \
-                             '"osName": "Android", "osVersion": "11", "hl": "en", "timeZone": "UTC",' \
+            SET body (APPEND '{"context": {"client": {"clientName": "IOS_PRODUCER",' \
+                             '"clientVersion": "0.147.945", "deviceMake": "Apple", "deviceModel": "iPhone16,2",' \
+                             '"userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",' \
+                             '"osName": "iPhone", "osVersion": "18.3.2.22D82", "hl": "en", "timeZone": "UTC",' \
                              '"utcOffsetMinutes": 0}}, "videoId": "' videoId '",' \
                              '"playbackContext": {"contentPlaybackContext":' \
                              '{"html5Preference": "HTML5_PREF_WANTS"}}, "contentCheckOk": true, "racyCheckOk": true}')
@@ -375,14 +376,15 @@ EXTRACT_SOURCE: |
             LIST_APPEND global (APPEND "Cg" (SLICE_IN data ',"Cg' '"'))
         FI
         HASH_SET next "url" "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
+        # NOTE: Safe mode wants H.264 and AAC, which is all IOS_PRODUCER has.
         IF (EQUAL mode "safe")
             HASH_SET next "header" (APPEND '"Content-Type" "application/json"' \
-                                           '"User-Agent" "com.google.android.youtube/20.10.38 (Linux; U; Android 11)"' \
+                                           '"User-Agent" "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"' \
                                            '"X-Goog-Visitor-Id" "' (LIST_GET global 0) '"')
-            HASH_SET next "body" (APPEND '{"context": {"client": {"clientName": "ANDROID",' \
-                                         '"clientVersion": "20.10.38", "androidSdkVersion": 30,' \
-                                         '"userAgent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",' \
-                                         '"osName": "Android", "osVersion": "11", "hl": "en", "timeZone": "UTC",' \
+            HASH_SET next "body" (APPEND '{"context": {"client": {"clientName": "IOS_PRODUCER",' \
+                                         '"clientVersion": "0.147.945", "deviceMake": "Apple", "deviceModel": "iPhone16,2",' \
+                                         '"userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",' \
+                                         '"osName": "iPhone", "osVersion": "18.3.2.22D82", "hl": "en", "timeZone": "UTC",' \
                                          '"utcOffsetMinutes": 0}}, "videoId": "' queryData '",' \
                                          '"playbackContext": {"contentPlaybackContext":' \
                                          '{"html5Preference": "HTML5_PREF_WANTS"}}, "contentCheckOk": true, "racyCheckOk": true}')
@@ -418,13 +420,6 @@ EXTRACT_SOURCE: |
         # Load "hlsManifestUrl" for a live stream
         #------------------------------------------------------------------------------------------
         IF (CONTAIN data '"isLive":true')
-            IF (EQUAL mode "safe")
-                SET source (SLICE_IN data '"hlsManifestUrl":"' '"')
-                HASH_SET next "backend" "youtube"
-                HASH_SET next "url" source
-                HASH_SET next "id" 3
-                RETURN
-            FI
             HASH_SET next "url" "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
             #--------------------------------------------------------------------------------------
             # NOTE: ANDROID live sources seem to work better than IOS.
@@ -440,34 +435,6 @@ EXTRACT_SOURCE: |
             #--------------------------------------------------------------------------------------
             HASH_SET next "id" 2
             RETURN
-        FI
-        #------------------------------------------------------------------------------------------
-        # Load "formats"
-        #------------------------------------------------------------------------------------------
-        # NOTE: When the source mode is 'SourceAudio' we skip the video sources.
-        IF (NOT_EQUAL mode "audio")
-            SET sources (SLICE_IN data '"formats"' '}]')
-            SET list (SPLIT sources '},{"')
-            FOREACH list value
-                #----------------------------------------------------------------------------------
-                # Load media
-                #----------------------------------------------------------------------------------
-                SET type (MID (SLICE_IN value '"mimeType":"' '"') 6 3)
-                IF  (NOT_EQUAL type "mp4")
-                AND (NOT_EQUAL type "web")
-                    CONTINUE
-                FI
-                SET quality (SLICE_IN value '"qualityLabel":"' 'p')
-                IF (EQUAL (INDEX_OF quality (REGEXP "144|240|360|480|720|1080|1440|2160")) -1)
-                    CONTINUE
-                FI
-                #----------------------------------------------------------------------------------
-                # Extract url
-                #----------------------------------------------------------------------------------
-                SET source (SLICE_IN value '"url":"' '"')
-                HASH_SET medias quality source
-                #----------------------------------------------------------------------------------
-            END
         FI
         #------------------------------------------------------------------------------------------
         # Chapters
@@ -500,131 +467,128 @@ EXTRACT_SOURCE: |
         #------------------------------------------------------------------------------------------
         # Load "adaptiveFormats"
         #------------------------------------------------------------------------------------------
-        # NOTE: When the source mode is 'SourceSafe' we skip the adaptative sources.
-        IF (NOT_EQUAL mode "safe")
-            SET sources (SLICE_IN data '"adaptiveFormats"' '}]')
-            SET list (SPLIT sources '},{"')
+        SET sources (SLICE_IN data '"adaptiveFormats"' '}]')
+        SET list (SPLIT sources '},{"')
+        FOREACH list value
+            IF (CONTAIN value "ec-3")
+                IF (EQUAL (CONTAIN value "AUDIO_QUALITY_ULTRALOW") false)
+                    #--------------------------------------------------------------------------
+                    # Extract url
+                    #--------------------------------------------------------------------------
+                    SET audio (SLICE_IN value '"url":"' '"')
+                    #--------------------------------------------------------------------------
+                FI
+                LIST_REMOVE_AT list i
+                CONTINUE
+            FI
+            SET i (ADD i 1)
+        END
+        IF (EQUAL (LENGTH audio) 0)
+            SET i 0
             FOREACH list value
-                IF (CONTAIN value "ec-3")
+                IF (CONTAIN value "opus")
                     IF (EQUAL (CONTAIN value "AUDIO_QUALITY_ULTRALOW") false)
-                        #--------------------------------------------------------------------------
+                        #----------------------------------------------------------------------
                         # Extract url
-                        #--------------------------------------------------------------------------
+                        #----------------------------------------------------------------------
                         SET audio (SLICE_IN value '"url":"' '"')
-                        #--------------------------------------------------------------------------
+                        #----------------------------------------------------------------------
                     FI
                     LIST_REMOVE_AT list i
                     CONTINUE
                 FI
                 SET i (ADD i 1)
             END
-            IF (EQUAL (LENGTH audio) 0)
-                SET i 0
-                FOREACH list value
-                    IF (CONTAIN value "opus")
-                        IF (EQUAL (CONTAIN value "AUDIO_QUALITY_ULTRALOW") false)
-                            #----------------------------------------------------------------------
-                            # Extract url
-                            #----------------------------------------------------------------------
-                            SET audio (SLICE_IN value '"url":"' '"')
-                            #----------------------------------------------------------------------
-                        FI
-                        LIST_REMOVE_AT list i
-                        CONTINUE
-                    FI
-                    SET i (ADD i 1)
-                END
-            FI
-            IF (EQUAL (LENGTH audio) 0)
-                SET i 0
-                FOREACH list value
-                    IF (CONTAIN value "mp4a")
-                        IF (EQUAL (CONTAIN value "AUDIO_QUALITY_ULTRALOW") false)
-                            #----------------------------------------------------------------------
-                            # Extract url
-                            #----------------------------------------------------------------------
-                            SET audio (SLICE_IN value '"url":"' '"')
-                            #----------------------------------------------------------------------
-                        FI
-                        LIST_REMOVE_AT list i
-                        CONTINUE
-                    FI
-                    SET i (ADD i 1)
-                END
-            FI
-            # NOTE: When the source mode is 'SourceAudio' we skip the video sources.
-            IF (EQUAL mode "audio")
-                IF (LENGTH audio)
-                    HASH_SET medias "default" audio
-                FI
-            ELSE
-                FOREACH list value
-                    #------------------------------------------------------------------------------
-                    # Load adaptative
-                    #------------------------------------------------------------------------------
-                    SET type (MID (SLICE_IN value '"mimeType":"' '"') 6 3)
-                    IF (NOT_EQUAL type "mp4")
-                        CONTINUE
-                    FI
-                    SET quality (SLICE_IN value '"qualityLabel":"' 'p')
-                    IF (EQUAL (INDEX_OF quality (REGEXP "144|240|360|480|720|1080|1440|2160")) -1)
-                        CONTINUE
-                    FI
-                    #------------------------------------------------------------------------------
-                    # Extract url
-                    #------------------------------------------------------------------------------
-                    SET source (SLICE_IN value '"url":"' '"')
-                    # NOTE: We skip the source when it has an invalid duration.
-                    IF (CONTAIN source "&dur=0")
-                        CONTINUE
-                    FI
-                    HASH_SET medias quality source
-                    HASH_SET audios quality audio
-                    #------------------------------------------------------------------------------
-                END
-                FOREACH list value
-                    #------------------------------------------------------------------------------
-                    # Load adaptative
-                    #------------------------------------------------------------------------------
-                    SET type (MID (SLICE_IN value '"mimeType":"' '"') 6 3)
-                    IF (NOT_EQUAL type "web")
-                        CONTINUE
-                    FI
-                    SET quality (SLICE_IN value '"qualityLabel":"' 'p')
-                    IF (EQUAL (INDEX_OF quality (REGEXP "144|240|360|480|720|1080|1440|2160")) -1)
-                    # NOTE: We prioritize mp4 over webm for VLC playback reliability.
-                    OR (NOT_EQUAL (HASH_GET medias quality) "")
-                        CONTINUE
-                    FI
-                    #------------------------------------------------------------------------------
-                    # Extract url
-                    #------------------------------------------------------------------------------
-                    SET source (SLICE_IN value '"url":"' '"')
-                    # NOTE: We skip the source when it has an invalid duration.
-                    IF (CONTAIN source "&dur=0")
-                        CONTINUE
-                    FI
-                    HASH_SET medias quality source
-                    HASH_SET audios quality audio
-                    #------------------------------------------------------------------------------
-                END
-                # FIXME VLC 3.0.18: The FFmpeg demuxer seems to fix the missing bytes at the end of
-                #                   the video.
-                SET options "demux=avformat"
-            FI
         FI
-        # NOTE: Some videos are UNPLAYABLE when fetching ANDROID_VR so we fallback to ANDROID.
-        IF (EQUAL (COUNT medias) 0)
-        AND (CONTAIN data "\"status\":\"UNPLAYABLE\"")
+        IF (EQUAL (LENGTH audio) 0)
+            SET i 0
+            FOREACH list value
+                IF (CONTAIN value "mp4a")
+                    IF (EQUAL (CONTAIN value "AUDIO_QUALITY_ULTRALOW") false)
+                        #----------------------------------------------------------------------
+                        # Extract url
+                        #----------------------------------------------------------------------
+                        SET audio (SLICE_IN value '"url":"' '"')
+                        #----------------------------------------------------------------------
+                    FI
+                    LIST_REMOVE_AT list i
+                    CONTINUE
+                FI
+                SET i (ADD i 1)
+            END
+        FI
+        # NOTE: When the source mode is 'SourceAudio' we skip the video sources.
+        IF (EQUAL mode "audio")
+            IF (LENGTH audio)
+                HASH_SET medias "default" audio
+            FI
+        ELSE
+            FOREACH list value
+                #------------------------------------------------------------------------------
+                # Load adaptative
+                #------------------------------------------------------------------------------
+                SET type (MID (SLICE_IN value '"mimeType":"' '"') 6 3)
+                IF (NOT_EQUAL type "mp4")
+                    CONTINUE
+                FI
+                SET quality (SLICE_IN value '"qualityLabel":"' 'p')
+                IF (EQUAL (INDEX_OF quality (REGEXP "144|240|360|480|720|1080|1440|2160")) -1)
+                    CONTINUE
+                FI
+                #------------------------------------------------------------------------------
+                # Extract url
+                #------------------------------------------------------------------------------
+                SET source (SLICE_IN value '"url":"' '"')
+                # NOTE: We skip the source when it has an invalid duration.
+                IF (CONTAIN source "&dur=0")
+                    CONTINUE
+                FI
+                HASH_SET medias quality source
+                HASH_SET audios quality audio
+                #------------------------------------------------------------------------------
+            END
+            FOREACH list value
+                #------------------------------------------------------------------------------
+                # Load adaptative
+                #------------------------------------------------------------------------------
+                SET type (MID (SLICE_IN value '"mimeType":"' '"') 6 3)
+                IF (NOT_EQUAL type "web")
+                    CONTINUE
+                FI
+                SET quality (SLICE_IN value '"qualityLabel":"' 'p')
+                IF (EQUAL (INDEX_OF quality (REGEXP "144|240|360|480|720|1080|1440|2160")) -1)
+                # NOTE: We prioritize mp4 over webm for VLC playback reliability.
+                OR (NOT_EQUAL (HASH_GET medias quality) "")
+                    CONTINUE
+                FI
+                #------------------------------------------------------------------------------
+                # Extract url
+                #------------------------------------------------------------------------------
+                SET source (SLICE_IN value '"url":"' '"')
+                # NOTE: We skip the source when it has an invalid duration.
+                IF (CONTAIN source "&dur=0")
+                    CONTINUE
+                FI
+                HASH_SET medias quality source
+                HASH_SET audios quality audio
+                #------------------------------------------------------------------------------
+            END
+            # FIXME VLC 3.0.18: The FFmpeg demuxer seems to fix the missing bytes at the end of
+            #                   the video.
+            SET options "demux=avformat"
+        FI
+        # NOTE: IOS_PRODUCER plays "made for kids" videos without a PO token.
+        IF (CONTAIN data "\"status\":\"UNPLAYABLE\"")
         AND (EQUAL id 0)
         AND (NOT_EQUAL mode "safe")
             HASH_SET next "url" "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
             HASH_SET next "header" (APPEND '"Content-Type" "application/json"' \
-                                           '"User-Agent" "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"' \
+                                           '"User-Agent" "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"' \
                                            '"X-Goog-Visitor-Id" "' (LIST_GET global 0) '"')
-            HASH_SET next "body" (APPEND '{"context": {"client": {"clientName": "ANDROID", "clientVersion": "20.10.38",' \
-                                         '"userAgent": "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",' \
-                                         '"osName": "Android", "osVersion": "11", "hl": "en", "timeZone": "UTC",' \
+            HASH_SET next "body" (APPEND '{"context": {"client": {"clientName": "IOS_PRODUCER",' \
+                                         '"clientVersion": "0.147.945", "deviceMake": "Apple", "deviceModel": "iPhone16,2",' \
+                                         '"userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",' \
+                                         '"osName": "iPhone", "osVersion": "18.3.2.22D82", "hl": "en", "timeZone": "UTC",' \
                                          '"utcOffsetMinutes": 0}}, "videoId": "' queryData '",' \
                                          '"playbackContext": {"contentPlaybackContext":' \
                                          '{"html5Preference": "HTML5_PREF_WANTS"}}, "contentCheckOk": true, "racyCheckOk": true}')
