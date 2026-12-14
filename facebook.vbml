@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/facebook.vbml
 
 api: 1.0.4
 
-version: 1.0.12
+version: 1.0.13
 
 title: Facebook
 
@@ -139,16 +139,15 @@ CREATE_QUERY: |
 
 EXTRACT_SOURCE: |
     SET data (READ data "utf-8")
-    SET data (REPLACE (JSON_EXTRACT_UTF8 data "dash_manifest") '\\' '')
-    SET audio (SLICE_IN data "mimeType=\"audio" "</BaseURL>")
-    SET audio (HTML_TO_UTF8 (MID audio (INDEX_END audio <BaseURL>)))
-    SET list (SLICES_IN data "mimeType=\"video" "</BaseURL>")
-    FOREACH list value
-        SET quality (CHOP (HTML_ATTRIBUTE value "FBQualityLabel") 1)
-        SET value (HTML_TO_UTF8 (MID value (INDEX_END value <BaseURL>)))
-        HASH_SET medias quality value
-        HASH_SET audios quality audio
-    END
+    # NOTE: Without a login the DASH manifest is null.
+    SET value (JSON_EXTRACT_UTF8 data "hd_src")
+    IF (START_WITH value "http")
+        HASH_SET medias "720" (REPLACE value '\\' '')
+    FI
+    SET value (JSON_EXTRACT_UTF8 data "sd_src")
+    IF (START_WITH value "http")
+        HASH_SET medias "360" (REPLACE value '\\' '')
+    FI
 
 EXTRACT_TRACK: |
     SET data (READ data "utf-8")
