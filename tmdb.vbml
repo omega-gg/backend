@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/tmdb.vbml
 
 api: 1.0.1
 
-version: 1.0.38
+version: 1.0.39
 
 search: coverVideo
 
@@ -342,7 +342,7 @@ EXTRACT_TRACK: |
                           (MID cover (LAST_INDEX_END cover '/')))
     ELIF (EQUAL id 2)
     OR   (EQUAL id 4)
-        SET index (INDEX_OF data "<a class=\"block")
+        SET index (INDEX_OF data "href=\"https://image.tmdb.org/t/p/original/")
         IF (EQUAL index -1)
             RETURN
         FI
@@ -363,7 +363,7 @@ EXTRACT_TRACK: |
         #------------------------------------------------------------------------------------------
     ELIF (EQUAL id 3) # Show
         # NOTE: Skip the movie results.
-        SET index (INDEX_OF data "<div class=\"search_results tv")
+        SET index (INDEX_OF data "class=\"search_results tv")
         SET list (SLICES data "<div class=\"flex " "</a>" index)
         IF (EQUAL (COUNT list) 0)
             RETURN
