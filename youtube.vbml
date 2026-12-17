@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.141
+version: 1.0.142
 
 title: Youtube
 
@@ -738,8 +738,9 @@ EXTRACT_PLAYLIST: |
         SET clearDuplicate true
         SET list (SPLIT data '"tileRenderer":')
         FOREACH list value
-            # NOTE: We skip the channels and the shorts.
-            IF (EQUAL (CONTAIN value '"TILE_CONTENT_TYPE_VIDEO"') false)
+            # NOTE: We skip the channels.
+            IF  (EQUAL (CONTAIN value '"TILE_CONTENT_TYPE_VIDEO"')  false)
+            AND (EQUAL (CONTAIN value '"TILE_CONTENT_TYPE_SHORTS"') false)
                 CONTINUE
             FI
             SET id (JSON_EXTRACT value "contentId")
