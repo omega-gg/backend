@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.142
+version: 1.0.143
 
 title: Youtube
 
@@ -368,12 +368,16 @@ EXTRACT_SOURCE: |
             HASH_SET medias quality source
         END
     ELIF (EQUAL id 4) # Visitor
-        # NOTE: The watch page is our fallback, so it's the only one that can't try again.
+    OR (EQUAL id 6)
+        # NOTE: The watch page is our fallback, so it can't try again.
         IF (CONTAIN data '"VISITOR_DATA":"')
             LIST_APPEND global (SLICE_IN data '"VISITOR_DATA":"' '"')
             HASH_SET next "id" -1
         ELSE
             LIST_APPEND global (APPEND "Cg" (SLICE_IN data ',"Cg' '"'))
+            IF (EQUAL id 6)
+                HASH_SET next "id" -1
+            FI
         FI
         HASH_SET next "url" "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
         # NOTE: Safe mode wants H.264 and AAC, which is all IOS_PRODUCER has.
@@ -434,6 +438,16 @@ EXTRACT_SOURCE: |
                                          '{"html5Preference": "HTML5_PREF_WANTS"}}, "contentCheckOk": true, "racyCheckOk": true}')
             #--------------------------------------------------------------------------------------
             HASH_SET next "id" 2
+            RETURN
+        FI
+        # FIXME: The sources of a visitor in this experiment stop after a minute so we ask for
+        #        another visitor. SABR support would fix this.
+        IF (CONTAIN data "52227522")
+        AND (EQUAL id 0)
+            SET global ""
+            HASH_SET next "url" "https://www.youtube.com/sw.js_data"
+            HASH_SET next "id" 6
+            HASH_SET next "queryData" queryData
             RETURN
         FI
         #------------------------------------------------------------------------------------------
