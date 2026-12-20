@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/bittorrent.vbm
 
 api: 1.0.3
 
-version: 1.0.24
+version: 1.0.25
 
 title: BitTorrent
 
@@ -101,7 +101,7 @@ CREATE_QUERY: |
             SET url "https://html.duckduckgo.com/html"
             SET q (SIMPLIFY q)
             SET queryData q
-            IF (EQUAL (START_WITH "torrent ") false)
+            IF (EQUAL (START_WITH q "torrent ") false)
                 SET q (PREPEND q "torrent ")
             FI
             URL_ADD_QUERY url "q" (URL_ENCODE q)
@@ -113,7 +113,7 @@ CREATE_QUERY: |
             SET backend "bittorrent"
             SET url "https://html.duckduckgo.com/html"
             SET q (SIMPLIFY q)
-            IF (EQUAL (START_WITH "torrent ") false)
+            IF (EQUAL (START_WITH q "torrent ") false)
                 SET q (PREPEND q "torrent ")
             FI
             URL_ADD_QUERY url "q" (URL_ENCODE q)
@@ -125,7 +125,7 @@ CREATE_QUERY: |
             SET backend "bittorrent"
             SET url "https://html.duckduckgo.com/html"
             SET q (SIMPLIFY q)
-            IF (EQUAL (START_WITH "torrent ") false)
+            IF (EQUAL (START_WITH q "torrent ") false)
                 SET q (PREPEND q "torrent ")
             FI
             URL_ADD_QUERY url "q" (URL_ENCODE q)
@@ -138,7 +138,7 @@ CREATE_QUERY: |
             SET backend "bittorrent"
             SET url "https://html.duckduckgo.com/html"
             SET q (SIMPLIFY q)
-            IF (EQUAL (START_WITH "torrent ") false)
+            IF (EQUAL (START_WITH q "torrent ") false)
                 SET q (PREPEND q "torrent ")
             FI
             URL_ADD_QUERY url "q" (URL_ENCODE q)
