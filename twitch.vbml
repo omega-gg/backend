@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/twitch.vbml
 
 api: 1.0.3
 
-version: 1.0.35
+version: 1.0.36
 
 title: Twitch
 
@@ -280,42 +280,25 @@ CREATE_QUERY: |
             SET url "https://gql.twitch.tv/gql"
             SET header (APPEND '"Content-Type" "application/json"' \
                                '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
-            SET body (APPEND '{ "query": "query SearchContent_ChannelRefetchQuery($userQuery: '  \
-                             'String! $platform: String! $noQuery: Boolean! $target: '           \
-                             'SearchForTarget) { searchFor(userQuery: $userQuery, platform: '    \
-                             '$platform, target: $target)'                                       \
-                             '@skip(if: $noQuery) { channels { cursor items { id __typename '    \
-                             '...SearchChannelCard_channel }}}} '                                \
-                             'fragment SearchChannelCard_channel on User { id __typename login ' \
-                             '...SearchOfflineChannel_channel stream { id __typename '           \
-                             '...SearchStreamCard_stream } roles { isPartner }} '                \
-                             'fragment SearchOfflineChannel_channel on User { displayName '      \
-                             'followers { totalCount } lastBroadcast { startedAt id __typename ' \
-                             '} login profileImageURL(width: 600) } '                            \
-                             'fragment SearchStreamCard_stream on Stream { broadcaster '         \
-                             '{ displayName login broadcastSettings { title id __typename } id ' \
-                             '__typename } game { displayName name id __typename } id '          \
-                             '__typename previewImageURL viewersCount }", '                      \
-                             '"variables": { "userQuery": "' q '", "platform": "mobile_web", '   \
-                             '"noQuery": false, "target": { "index": "CHANNEL", "limit": 40 }}}')
+            SET body (APPEND '{ "query": "query($q: String!) { searchUsers(userQuery: $q, ' \
+                             'first: 40) { edges { node { login displayName '               \
+                             'profileImageURL(width: 600) } } } }", '                       \
+                             '"variables": { "q": "' q '" }}')
         ELIF (EQUAL label "videos")
             SET backend "twitch"
             SET url "https://gql.twitch.tv/gql"
             SET id 1
             SET header (APPEND '"Content-Type" "application/json"' \
                                '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
-            SET body (APPEND '{ "query": "query SearchContent_VideoRefetchQuery($userQuery: '    \
-                             'String! $platform: String! $noQuery: Boolean! $target: '           \
-                             'SearchForTarget) { searchFor(userQuery: $userQuery, platform: '    \
-                             '$platform, target: $target)'                                       \
-                             '@skip(if: $noQuery) { videos { cursor items { id  __typename  '    \
-                             '...SearchVideoCard_video }}}} '                                    \
-                             'fragment SearchVideoCard_video on Video { publishedAt owner { id ' \
-                             '__typename displayName login roles { isPartner }} id  __typename ' \
-                             'game { id __typename name displayName } lengthSeconds '            \
-                             'previewThumbnailURL title viewCount }", '                          \
-                             '"variables": { "userQuery": "' q '", "platform": "mobile_web", '   \
-                             '"noQuery": false,"target": { "index": "VOD", "limit": 40 }}}')
+            # NOTE: Twitch only searches channels and categories, so we list their videos.
+            SET body (APPEND '{ "query": "query($q: String!) { searchUsers(userQuery: $q, '   \
+                             'first: 3) { edges { node { videos(first: 10) { edges { node { ' \
+                             '...Video } } } } } } '                                          \
+                             'searchCategories(query: $q, first: 3) { edges { node { '        \
+                             'videos(first: 10) { edges { node { ...Video } } } } } } } '     \
+                             'fragment Video on Video { id title previewThumbnailURL owner '  \
+                             '{ login displayName } }", '                                     \
+                             '"variables": { "q": "' q '" }}')
         FI
     ELIF (EQUAL method "related")
     AND (EQUAL label "tracks")
@@ -401,7 +384,7 @@ EXTRACT_TRACK: |
 EXTRACT_PLAYLIST: |
     SET data (READ data "utf-8")
     IF (EQUAL id 0) # Channels
-        SET data (JSON_EXTRACT data "items")
+        SET data (JSON_EXTRACT data "edges")
         FOREACH (JSON_SPLIT data) data
             SET source (APPEND "https://www.twitch.tv/" (JSON_EXTRACT data "login"))
             HASH_SET track "state" "default"
@@ -427,11 +410,19 @@ EXTRACT_PLAYLIST: |
             HASH_SET track "cover" cover
             LIST_APPEND tracks track
         FI
-        SET data (JSON_EXTRACT data "items")
-        FOREACH (JSON_SPLIT data) data
-            SET source (APPEND "https://www.twitch.tv/videos/" (JSON_EXTRACT data "id"))
+        IF (EQUAL id 1) # Videos
+            SET list (SPLIT data '"node":')
+        ELSE
+            SET list (JSON_SPLIT (JSON_EXTRACT data "items"))
+        FI
+        FOREACH list data
+            SET video (JSON_EXTRACT data "id")
+            # NOTE: We skip the channels and the categories.
+            IF (EQUAL (LENGTH video) 0)
+                CONTINUE
+            FI
             HASH_SET track "state" "default"
-            HASH_SET track "source" source
+            HASH_SET track "source" (APPEND "https://www.twitch.tv/videos/" video)
             HASH_SET track "title" (JSON_EXTRACT_UTF8 data "title")
             HASH_SET track "cover" (REPLACE (JSON_EXTRACT data "previewThumbnailURL") \
                                             "{width}x{height}" "1920x1080")
