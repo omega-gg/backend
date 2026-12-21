@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/twitch.vbml
 
 api: 1.0.3
 
-version: 1.0.36
+version: 1.0.37
 
 title: Twitch
 
@@ -280,9 +280,13 @@ CREATE_QUERY: |
             SET url "https://gql.twitch.tv/gql"
             SET header (APPEND '"Content-Type" "application/json"' \
                                '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
+            # NOTE: The channels with a matching name then the live ones.
             SET body (APPEND '{ "query": "query($q: String!) { searchUsers(userQuery: $q, ' \
-                             'first: 40) { edges { node { login displayName '               \
-                             'profileImageURL(width: 600) } } } }", '                       \
+                             'first: 3) { edges { node { ...Channel } } } '                 \
+                             'searchStreams(userQuery: $q, first: 37) { edges { node { '    \
+                             'broadcaster { ...Channel } } } } } '                          \
+                             'fragment Channel on User { login displayName '                \
+                             'profileImageURL(width: 600) }", '                             \
                              '"variables": { "q": "' q '" }}')
         ELIF (EQUAL label "videos")
             SET backend "twitch"
@@ -290,7 +294,7 @@ CREATE_QUERY: |
             SET id 1
             SET header (APPEND '"Content-Type" "application/json"' \
                                '"Client-Id" "kimne78kx3ncx6brgo4mv6wki5h1ko"')
-            # NOTE: Twitch only searches channels and categories, so we list their videos.
+            # NOTE: We cannot search videos so we list the ones of the channels and categories.
             SET body (APPEND '{ "query": "query($q: String!) { searchUsers(userQuery: $q, '   \
                              'first: 3) { edges { node { videos(first: 10) { edges { node { ' \
                              '...Video } } } } } } '                                          \
@@ -384,16 +388,19 @@ EXTRACT_TRACK: |
 EXTRACT_PLAYLIST: |
     SET data (READ data "utf-8")
     IF (EQUAL id 0) # Channels
-        SET data (JSON_EXTRACT data "edges")
-        FOREACH (JSON_SPLIT data) data
-            SET source (APPEND "https://www.twitch.tv/" (JSON_EXTRACT data "login"))
+        FOREACH (SLICES data '"login"' '}') data
+            SET login (JSON_EXTRACT data "login")
+            IF (LIST_CONTAIN logins login)
+                CONTINUE
+            FI
+            LIST_APPEND logins login
             HASH_SET track "state" "default"
-            HASH_SET track "source" source
+            HASH_SET track "source" (APPEND "https://www.twitch.tv/" login)
             SET name (JSON_EXTRACT_UTF8 data "displayName")
             HASH_SET track "title" name
             HASH_SET track "cover" (JSON_EXTRACT data "profileImageURL")
             HASH_SET track "author" name
-            HASH_SET track "feed" (JSON_EXTRACT data "login")
+            HASH_SET track "feed" login
             LIST_APPEND tracks track
         END
     ELIF (EQUAL id 1) # Videos
