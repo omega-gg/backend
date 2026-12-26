@@ -9,7 +9,7 @@ origin: https://raw.githubusercontent.com/omega-gg/backend/master/youtube.vbml
 
 api: 1.0.1
 
-version: 1.0.143
+version: 1.0.144
 
 title: Youtube
 
@@ -368,15 +368,15 @@ EXTRACT_SOURCE: |
             HASH_SET medias quality source
         END
     ELIF (EQUAL id 4) # Visitor
-    OR (EQUAL id 6)
+    OR (GREATER id 5)
         # NOTE: The watch page is our fallback, so it can't try again.
         IF (CONTAIN data '"VISITOR_DATA":"')
             LIST_APPEND global (SLICE_IN data '"VISITOR_DATA":"' '"')
             HASH_SET next "id" -1
         ELSE
             LIST_APPEND global (APPEND "Cg" (SLICE_IN data ',"Cg' '"'))
-            IF (EQUAL id 6)
-                HASH_SET next "id" -1
+            IF (GREATER id 5)
+                HASH_SET next "id" (SUB 5 id)
             FI
         FI
         HASH_SET next "url" "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
@@ -411,7 +411,7 @@ EXTRACT_SOURCE: |
     ELSE
         # NOTE: This happens when the X-Goog-Visitor-Id has expired.
         IF (CONTAIN data '"status":"LOGIN_REQUIRED"')
-            IF (EQUAL id -1)
+            IF (LESSER id 0)
                 RETURN
             FI
             SET global ""
@@ -441,12 +441,13 @@ EXTRACT_SOURCE: |
             RETURN
         FI
         # FIXME: The sources of a visitor in this experiment stop after a minute so we ask for
-        #        another visitor. SABR support would fix this.
+        #        another visitor, up to 3 times. SABR support would fix this.
         IF (CONTAIN data "52227522")
-        AND (EQUAL id 0)
+        AND (LESSER id 1)
+        AND (GREATER id -3)
             SET global ""
             HASH_SET next "url" "https://www.youtube.com/sw.js_data"
-            HASH_SET next "id" 6
+            HASH_SET next "id" (SUB 6 id)
             HASH_SET next "queryData" queryData
             RETURN
         FI
