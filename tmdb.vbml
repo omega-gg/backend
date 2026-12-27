@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/tmdb.vbml
 
 api: 1.0.1
 
-version: 1.0.39
+version: 1.0.40
 
 search: coverVideo
 
@@ -563,9 +563,10 @@ EXTRACT_PLAYLIST: |
             RETURN
         FI
     # NOTE: We load four pages on a view query.
-    ELIF (EQUAL id 4)
+    ELIF (EQUAL id 3)
         RETURN
     FI
-    HASH_SET next "url" (APPEND url "&page=" (ADD id 2))
+    SET index (INDEX_OF url "&page=")
+    HASH_SET next "url" (APPEND (MID url 0 index) "&page=" (ADD id 2))
     HASH_SET next "id" (ADD id 1)
     HASH_SET next "queryData" queryData
