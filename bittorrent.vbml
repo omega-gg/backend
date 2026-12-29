@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/bittorrent.vbm
 
 api: 1.0.3
 
-version: 1.0.26
+version: 1.0.27
 
 title: BitTorrent
 
@@ -260,15 +260,15 @@ EXTRACT_PLAYLIST: |
             IF (EQUAL source "")
                 CONTINUE
             FI
-            SET index (ADD index 1)
-            IF (EQUAL index 10)
-                BREAK
-            FI
             HASH_SET query "type" "torrent"
             HASH_SET query "url" source
             HASH_SET query "id" 8
             HASH_SET query "timeout" 60000 # 1 minute
             LIST_APPEND next query
+            SET index (ADD index 1)
+            IF (EQUAL index 20)
+                BREAK
+            FI
         END
         FOREACH queryData source
             HASH_SET queryUrl "backend" "bittorrent"
