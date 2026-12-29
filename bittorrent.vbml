@@ -9,7 +9,7 @@ source: https://raw.githubusercontent.com/omega-gg/backend/master/bittorrent.vbm
 
 api: 1.0.3
 
-version: 1.0.25
+version: 1.0.26
 
 title: BitTorrent
 
@@ -232,9 +232,14 @@ EXTRACT_PLAYLIST: |
         SET url (APPEND "https://snowfl.com/" (SLICE_IN data '"' '"' index) '/')
         HASH_SET next "backend" "bittorrent"
         SET query (LIST_TAKE_AT queryData 0)
-        SET query (SIMPLIFY (REPLACE query (REGEXP "[',.:\\-_(){}\\[\\]]") ' '))
-        SET query (REPLACE query 'é' 'e')
-        SET query (REPLACE query 'è' 'e')
+        SET query (LOWER (SIMPLIFY (REPLACE query (REGEXP "[',.:\\-_(){}\\[\\]]") ' ')))
+        # NOTE: Most torrents have no accents in their name.
+        SET query (REPLACE query (REGEXP "[éèêë]") 'e')
+        SET query (REPLACE query (REGEXP "[àâ]") 'a')
+        SET query (REPLACE query (REGEXP "[îï]") 'i')
+        SET query (REPLACE query (REGEXP "[ùûü]") 'u')
+        SET query (REPLACE query 'ô' 'o')
+        SET query (REPLACE query 'ç' 'c')
         # NOTE: Maybe we should generate a random string instead of 'abcdefgh'.
         HASH_SET next "url" (APPEND url (URL_ENCODE query) "/abcdefgh/0/NONE/NONE/1")
         HASH_SET next "id" 6
